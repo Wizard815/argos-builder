@@ -1,0 +1,27 @@
+# Argos Builder: build launch profiles, copy them into llama-swap, Argos,
+# LiteLLM, Open WebUI and the rest.
+services:
+  argos-builder:
+    build: .
+    image: argos-builder:latest
+    container_name: argos-builder
+    # the data folder must be writable by this user (Unraid: 99:100)
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    volumes:
+      # your models folder, read-only: the builder only reads GGUF headers
+      - ${MODELS_DIR:-./models}:/models:ro
+      - ./data:/data
+    environment:
+      # OpenAI-compatible servers whose model lists show up too (optional)
+      AB_SOURCES: ${AB_SOURCES:-}
+      # e.g. AB_SOURCE_ARGOS_KEY: ${ARGOS_KEY:-}
+      # a token the page asks for; leave empty on a trusted LAN
+      AB_TOKEN: ${AB_TOKEN:-}
+    networks: [ai_net]
+
+networks:
+  ai_net:
+    external: true

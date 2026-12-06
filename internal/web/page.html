@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argos Builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239cdef2' stroke-width='2'%3E%3Cpath d='M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #282c34; --fg: #9cdef2; --panel: #1d2026; --border: #355a66; --red: #e06c75; --green: #50fa7b;
+  --warn: #f0ad4e; --muted: #8b93a1; --strong: #e6f6fb; --code-bg: #1e2228; --accent: #61afef;
+  --kw: #c678dd; --str: #e5c07b; --num: #d19a66; --com: #828997;
+  --line: color-mix(in srgb, var(--fg) 12%, transparent); --hover: color-mix(in srgb, var(--fg) 7%, transparent);
+  --radius: 8px; --font: ui-monospace, 'Fira Code', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+:root.light {
+  --bg: #f5f5f5; --fg: #2b2b2b; --panel: #fff; --border: #c4c4c4; --red: #c4505b; --green: #1f9d48;
+  --warn: #9a5f00; --muted: #626a73; --strong: #111; --code-bg: #f7f7f7; --accent: #005cc5;
+  --kw: #7928a1; --str: #986801; --num: #986801; --com: #6a737d; color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 13px/1.55 var(--font); display: flex; flex-direction: column; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+header.top { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; color: var(--strong); display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.brand small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.spacer { flex: 1; }
+.btn { background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 6px 11px; cursor: pointer; min-height: 32px; }
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root:not(.light) .btn.primary { color: #10141a; }
+.btn.danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 50%, transparent); }
+.btn.sm { padding: 3px 8px; min-height: 26px; font-size: 12px; }
+.btn:disabled { opacity: .5; cursor: default; }
+main { flex: 1; display: grid; grid-template-columns: 300px minmax(0, 1fr) minmax(0, 0.95fr); min-height: 0; }
+aside, .col { overflow: auto; min-height: 0; }
+aside { border-right: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.col { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.col.right { border-left: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; }
+.tabs button { flex: 1; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 5px; cursor: pointer; }
+.tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--strong); background: var(--hover); }
+input[type=text], input[type=search], input[type=number], input:not([type]), select, textarea {
+  width: 100%; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 32px;
+}
+textarea { resize: vertical; }
+.list { display: flex; flex-direction: column; gap: 2px; }
+.item { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; text-align: left; background: none; width: 100%; }
+.item:hover { background: var(--hover); }
+.item.on { border-color: var(--accent); background: var(--hover); }
+.item .t { color: var(--strong); word-break: break-all; }
+.item .s { color: var(--muted); font-size: 11.5px; }
+.group-title { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin: 8px 4px 2px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.card h2 { font-size: 13px; margin: 0; color: var(--strong); }
+.card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.hint, .muted { color: var(--muted); font-size: 12px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { color: var(--muted); font-size: 12px; }
+.field.wide { grid-column: 1 / -1; }
+.check { display: flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.check input { width: 16px; height: 16px; }
+details.cat { border-top: 1px solid var(--line); padding: 6px 0; }
+details.cat:first-of-type { border-top: 0; }
+details.cat summary { cursor: pointer; color: var(--strong); padding: 4px 0; min-height: 28px; }
+details.cat summary .count { color: var(--accent); font-size: 11.5px; margin-left: 6px; }
+.flag { display: grid; grid-template-columns: 170px minmax(0, 200px) 1fr; gap: 8px; align-items: center; padding: 3px 0; }
+.flag label { color: var(--fg); word-break: break-all; }
+.flag label.set { color: var(--strong); font-weight: 600; }
+.flag .d { color: var(--muted); font-size: 11.5px; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row > input { flex: 1; min-width: 80px; width: auto; }
+pre.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 0; overflow: auto; white-space: pre; max-height: 60vh; font-size: 12.5px; }
+.tok-k { color: var(--kw); } .tok-s { color: var(--str); } .tok-n { color: var(--num); } .tok-c { color: var(--com); font-style: italic; } .tok-f { color: var(--accent); }
+.warn { color: var(--warn); }
+.warnings { margin: 8px 0 0; padding-left: 18px; }
+.warnings li { margin: 3px 0; }
+.stats { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+.stat b { color: var(--strong); display: block; font-size: 14px; }
+.stat span { color: var(--muted); font-size: 11.5px; }
+.fmt { display: flex; flex-wrap: wrap; gap: 4px; }
+.fmt button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; min-height: 30px; }
+.fmt button[aria-pressed="true"] { border-color: var(--accent); color: var(--strong); background: var(--hover); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { background: none; border: 0; padding: 4px 10px; cursor: pointer; min-height: 30px; }
+.seg button[aria-pressed="true"] { background: var(--hover); color: var(--strong); }
+.pill { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; color: var(--muted); }
+.pill.warn { border-color: color-mix(in srgb, var(--warn) 60%, transparent); color: var(--warn); }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.3); z-index: 20; }
+.toast.err { border-color: var(--red); color: var(--red); }
+dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--border); border-radius: 10px; width: min(720px, 94vw); padding: 16px; }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog h2 { margin: 0 0 10px; font-size: 15px; color: var(--strong); }
+.empty { color: var(--muted); padding: 10px 6px; }
+.sel { width: 16px; height: 16px; margin-top: 2px; flex: none; }
+@media (max-width: 1150px) { main { grid-template-columns: 260px 1fr; } .col.right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); } body { overflow: auto; } main { min-height: auto; } }
+@media (max-width: 720px) { main { grid-template-columns: 1fr; } .flag { grid-template-columns: 1fr; } aside { border-right: 0; max-height: 45vh; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Argos Builder <small id="ver"></small></div>
+  <span class="spacer"></span>
+  <button class="btn" id="importBtn">Paste or import…</button>
+  <button class="btn" id="settingsBtn">Settings</button>
+  <button class="btn" id="themeBtn" aria-label="Switch light and dark">◐</button>
+</header>
+<main>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabModels" aria-selected="true">Models</button>
+      <button role="tab" id="tabProfiles" aria-selected="false">Profiles <span id="profCount"></span></button>
+    </div>
+    <input type="search" id="search" placeholder="Filter…" aria-label="Filter the list">
+    <div id="modelsPane"><div class="list" id="modelList"></div></div>
+    <div id="profilesPane" hidden>
+      <div class="row" style="margin-bottom:6px"><button class="btn sm" id="selAll">Select all</button><button class="btn sm" id="selNone">None</button><span class="hint" id="selInfo"></span></div>
+      <div class="list" id="profileList"></div>
+    </div>
+  </aside>
+
+  <section class="col" id="builder">
+    <div class="card" id="emptyCard">
+      <h2>Build a profile</h2>
+      <p class="muted">Pick a model on the left to start a profile for it, paste a llama-server command or a llama-swap config with <b>Paste or import…</b>, or start blank.</p>
+      <button class="btn primary" id="blankBtn">Start blank</button>
+    </div>
+    <div id="form" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2 id="formTitle">New profile</h2><span class="pill warn" id="dirty" hidden>unsaved</span>
+          <span class="spacer"></span>
+          <button class="btn primary" id="saveBtn">Save</button>
+          <button class="btn" id="saveNewBtn">Save as new</button>
+          <button class="btn danger" id="deleteBtn" aria-label="Delete this profile">Delete</button>
+        </div>
+        <div class="fields">
+          <label class="field"><span>Name (the model id clients ask for)</span><input id="fName" placeholder="qwen3-8b-fast" spellcheck="false"></label>
+          <label class="field"><span>Aliases (comma separated)</span><input id="fAliases" placeholder="qwen, default" spellcheck="false"></label>
+          <label class="field wide"><span>Model file <span id="srcPill"></span></span>
+            <input id="fModel" list="modelPaths" placeholder="/models/Qwen3-8B-Q4_K_M.gguf" spellcheck="false"></label>
+          <label class="field wide"><span>Description</span><input id="fDesc" placeholder="Fast chat model, 16k context"></label>
+          <label class="field"><span>Unload after idle (ttl, seconds; 0 = never)</span><input id="fTTL" type="number" min="0" step="1"></label>
+          <label class="field"><span>Group (llama-swap)</span><input id="fGroup" placeholder="chat" spellcheck="false"></label>
+          <label class="field"><span>Program</span><input id="fProgram" placeholder="from Settings" spellcheck="false"></label>
+          <div class="field"><span>Tell clients</span>
+            <div class="row"><label class="check"><input type="checkbox" id="fVision"> vision</label><label class="check"><input type="checkbox" id="fTools"> tools</label><label class="check"><input type="checkbox" id="fUnlisted"> unlisted</label></div></div>
+          <label class="field wide"><span>System prompt (Open WebUI and Ollama exports)</span><textarea id="fSystem" rows="2" placeholder="You are a helpful assistant."></textarea></label>
+        </div>
+        <datalist id="modelPaths"></datalist>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Settings</h2><span class="spacer"></span><span class="hint">blank = llama.cpp's default</span></div>
+        <div id="flagCats"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Other flags</h2><span class="spacer"></span><button class="btn sm" id="addOther">Add a flag</button></div>
+        <p class="hint" style="margin:0 0 8px">Anything the list above doesn't have. Leave the value empty for a flag that takes none.</p>
+        <div class="rows" id="otherRows"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Environment</h2><span class="spacer"></span><button class="btn sm" id="addEnv">Add a variable</button></div>
+        <p class="hint" style="margin:0 0 8px">Set before the program, e.g. HIP_VISIBLE_DEVICES=0 or CUDA_VISIBLE_DEVICES=1. llama-swap gets these as env:.</p>
+        <div class="rows" id="envRows"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="card" id="previewCard" hidden>
+      <div class="card-head"><h2>Command</h2><span class="spacer"></span>
+        <div class="seg" role="group" aria-label="Preview"><button id="pvCmd" aria-pressed="true">llama-server</button><button id="pvSwap" aria-pressed="false">llama-swap</button></div>
+        <button class="btn sm" id="copyCmd">Copy</button></div>
+      <pre class="code" id="preview"></pre>
+      <div class="stats" id="stats"></div>
+      <ul class="warnings" id="warnings" role="status" aria-live="polite"></ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Export</h2><span class="spacer"></span>
+        <div class="seg" role="group" aria-label="Which profiles"><button id="scopeThis" aria-pressed="true">This profile</button><button id="scopeSel" aria-pressed="false">Selected</button><button id="scopeAll" aria-pressed="false">All</button></div></div>
+      <div class="fmt" id="formats" role="group" aria-label="Format"></div>
+      <p class="hint" id="fmtHelp"></p>
+      <pre class="code" id="exportText"></pre>
+      <ul class="warnings" id="exportNotes" role="status" aria-live="polite"></ul>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="copyExport">Copy</button><button class="btn" id="downloadExport">Download <span id="fname"></span></button></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="importDlg" aria-labelledby="importTitle">
+  <h2 id="importTitle">Paste or import</h2>
+  <p class="muted">A llama-server command, a llama-swap or Argos <code>config.yaml</code>, a llama-server <code>models.ini</code>, or an Argos Builder backup.</p>
+  <textarea id="importText" rows="14" spellcheck="false" aria-label="Text to import"></textarea>
+  <div class="row" style="margin-top:6px"><label class="btn sm" for="importFile">Choose a file…</label><input type="file" id="importFile" hidden accept=".yaml,.yml,.ini,.json,.sh,.txt"></div>
+  <ul class="warnings" id="importNotes" role="status" aria-live="polite"></ul>
+  <div class="row" style="justify-content:flex-end;margin-top:10px">
+    <button class="btn" id="importCancel">Cancel</button>
+    <button class="btn" id="importOpen" title="Open the first one in the builder without saving">Open in builder</button>
+    <button class="btn primary" id="importSave">Save all as profiles</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDlg" aria-labelledby="setTitle">
+  <h2 id="setTitle">Settings</h2>
+  <p class="muted">How the exports see the world outside this container.</p>
+  <div class="fields">
+    <label class="field wide"><span>Models folder on the server (blank = same path as here: <b id="setHere"></b>)</span><input id="sDir" placeholder="/app/models" spellcheck="false"></label>
+    <label class="field"><span>Program</span><input id="sProgram" placeholder="llama-server" spellcheck="false"></label>
+    <label class="field"><span>--host for llama-swap commands (blank = leave out)</span><input id="sHost" placeholder="127.0.0.1" spellcheck="false"></label>
+    <label class="field wide"><span>API base for LiteLLM and Open WebUI</span><input id="sBase" placeholder="http://llama-swap:8080/v1" spellcheck="false"></label>
+    <label class="field"><span>LiteLLM api_key</span><input id="sKey" placeholder="os.environ/LLAMA_SWAP_KEY" spellcheck="false"></label>
+    <label class="field"><span>Default ttl (seconds, 0 = never)</span><input id="sTTL" type="number" min="0"></label>
+    <label class="field wide"><span>Docker image for compose</span>
+      <input id="sImage" list="images" spellcheck="false">
+      <datalist id="images"><option value="ghcr.io/ggml-org/llama.cpp:server"><option value="ghcr.io/ggml-org/llama.cpp:server-cuda"><option value="ghcr.io/ggml-org/llama.cpp:server-rocm"><option value="ghcr.io/ggml-org/llama.cpp:server-vulkan"></datalist></label>
+    <label class="field"><span>First host port in compose</span><input id="sPort" type="number" min="1" max="65000"></label>
+  </div>
+  <p class="hint">Keep real keys out of the export: <code>os.environ/NAME</code> makes LiteLLM read the key from its own environment.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="setCancel">Cancel</button><button class="btn primary" id="setSave">Save</button></div>
+</dialog>
+
+<dialog id="loginDlg" aria-labelledby="loginTitle">
+  <h2 id="loginTitle">Sign in</h2>
+  <p class="muted">This builder asks for the token set in AB_TOKEN.</p>
+  <label class="field"><span>Token</span><input id="loginToken" type="password" autocomplete="current-password"></label>
+  <p class="warn" id="loginErr" role="status"></p>
+  <div class="row" style="justify-content:flex-end"><button class="btn primary" id="loginBtn">Sign in</button></div>
+</dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, "");
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return n;
+};
+
+// ---- state ----
+const S = {
+  flags: [], cats: [], byName: {}, formats: [], files: [], projectors: [], sources: [],
+  profiles: [], settings: {}, info: {},
+  draft: null, saved: "", tab: "models", format: "llama-swap", scope: "this", selected: new Set(), pv: "cmd", preview: null,
+};
+const FORM_SKIP = new Set(["model", "port"]);
+const token = () => localStorage.getItem("ab-token") || "";
+
+async function api(method, path, body) {
+  const opt = { method, headers: {} };
+  if (token()) opt.headers.Authorization = "Bearer " + token();
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(path, opt); }
+  catch (e) { throw new Error("Argos Builder isn't answering. Check that its container is running."); }
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLogin(); throw new Error(data.error || "Sign in first."); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function toast(msg, err) {
+  const t = el("div", { class: "toast" + (err ? " err" : ""), role: "status" }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), err ? 5000 : 2200);
+}
+
+function fmtBytes(n) {
+  if (!n) return "";
+  const g = n / 1024 ** 3;
+  return g >= 1 ? g.toFixed(g >= 10 ? 1 : 2) + " GiB" : (n / 1024 ** 2).toFixed(0) + " MiB";
+}
+
+// ---- theme ----
+if (localStorage.getItem("ab-theme") === "light") document.documentElement.classList.add("light");
+$("themeBtn").onclick = () => {
+  const light = document.documentElement.classList.toggle("light");
+  localStorage.setItem("ab-theme", light ? "light" : "dark");
+};
+
+// ---- login ----
+function showLogin() { if (!$("loginDlg").open) $("loginDlg").showModal(); }
+$("loginBtn").onclick = async () => {
+  localStorage.setItem("ab-token", $("loginToken").value.trim());
+  try { await api("GET", "/api/settings"); $("loginDlg").close(); boot(); }
+  catch (e) { $("loginErr").textContent = "That token didn't work. Check AB_TOKEN on the container."; }
+};
+
+// ---- sidebar ----
+function setTab(t) {
+  S.tab = t;
+  $("tabModels").setAttribute("aria-selected", t === "models");
+  $("tabProfiles").setAttribute("aria-selected", t === "profiles");
+  $("modelsPane").hidden = t !== "models";
+  $("profilesPane").hidden = t !== "profiles";
+  renderLists();
+}
+$("tabModels").onclick = () => setTab("models");
+$("tabProfiles").onclick = () => setTab("profiles");
+$("search").oninput = () => renderLists();
+
+function matches(text) {
+  const q = $("search").value.trim().toLowerCase();
+  return !q || text.toLowerCase().includes(q);
+}
+
+function renderLists() {
+  const ml = $("modelList"); ml.replaceChildren();
+  ml.append(el("div", { class: "group-title" }, "In " + (S.info.models_dir || "the models folder")));
+  const files = S.files.filter(f => matches(f.rel));
+  if (!files.length) ml.append(el("div", { class: "empty" }, S.modelsError || "No GGUF files found. Mount your models folder at AB_MODELS_DIR."));
+  for (const f of files) {
+    const i = f.info || {};
+    const bits = [i.arch, i.size_label, i.quant, fmtBytes(f.bytes), i.train_ctx ? (i.train_ctx / 1024).toFixed(0) + "k ctx" : "", f.parts ? f.parts + " parts" : "", i.experts ? "MoE" : ""].filter(Boolean).join(" · ");
+    const used = S.profiles.filter(p => p.model === f.path).length;
+    ml.append(el("button", { class: "item", title: "Start a profile for this model", onclick: () => newFromFile(f) },
+      el("div", {}, el("div", { class: "t" }, f.rel), el("div", { class: "s" }, bits || f.error || ""), used ? el("div", { class: "s" }, used + " profile" + (used > 1 ? "s" : "")) : null)));
+  }
+  for (const src of S.sources) {
+    ml.append(el("div", { class: "group-title" }, "From " + src.name));
+    if (src.error) ml.append(el("div", { class: "empty warn" }, src.error));
+    for (const m of src.models.filter(m => matches(m.id))) {
+      ml.append(el("button", { class: "item", onclick: () => newFromRemote(src, m) },
+        el("div", {}, el("div", { class: "t" }, m.id), el("div", { class: "s" }, m.owned_by || src.url))));
+    }
+  }
+  const pl = $("profileList"); pl.replaceChildren();
+  const ps = S.profiles.filter(p => matches(p.name + " " + (p.model || "") + " " + (p.description || "")));
+  if (!ps.length) pl.append(el("div", { class: "empty" }, S.profiles.length ? "Nothing matches." : "No profiles yet. Pick a model to start one."));
+  for (const p of ps) {
+    const cb = el("input", { type: "checkbox", class: "sel", "aria-label": "Select " + p.name + " for export" });
+    cb.checked = S.selected.has(p.id);
+    cb.onclick = (e) => { e.stopPropagation(); cb.checked ? S.selected.add(p.id) : S.selected.delete(p.id); updateSel(); if (S.scope === "sel") refreshExport(); };
+    const sub = [p.source ? "from " + p.source : (p.model || "").split("/").pop(), p.group ? "group " + p.group : ""].filter(Boolean).join(" · ");
+    pl.append(el("div", { class: "item" + (S.draft && S.draft.id === p.id ? " on" : ""), role: "button", tabindex: "0", onclick: () => openProfile(p), onkeydown: (e) => { if (e.key === "Enter") openProfile(p); } },
+      cb, el("div", {}, el("div", { class: "t" }, p.name), el("div", { class: "s" }, sub))));
+  }
+  $("profCount").textContent = S.profiles.length ? "(" + S.profiles.length + ")" : "";
+  $("modelPaths").replaceChildren(...S.files.map(f => el("option", { value: f.path })));
+  updateSel();
+}
+function updateSel() { $("selInfo").textContent = S.selected.size ? S.selected.size + " selected" : ""; }
+$("selAll").onclick = () => { S.profiles.forEach(p => S.selected.add(p.id)); renderLists(); refreshExport(); };
+$("selNone").onclick = () => { S.selected.clear(); renderLists(); refreshExport(); };
+
+// ---- drafts ----
+function blank() {
+  return { id: "", name: "", model: "", source: "", upstream: "", description: "", aliases: [], group: "", ttl: 0, unlisted: false,
+    program: "", env: [], args: [], system: "", vision: false, tools: false };
+}
+function uniqueName(base) {
+  const taken = new Set(S.profiles.flatMap(p => [p.name, ...(p.aliases || [])]));
+  if (!taken.has(base)) return base;
+  for (let i = 2; ; i++) if (!taken.has(base + "-" + i)) return base + "-" + i;
+}
+function newFromFile(f) {
+  if (!confirmLeave()) return;
+  const d = blank();
+  d.model = f.path; d.name = uniqueName(f.name);
+  d.args = [{ name: "n-gpu-layers", value: "99", has_value: true }];
+  const ctx = f.info && f.info.train_ctx ? Math.min(f.info.train_ctx, 16384) : 8192;
+  d.args.push({ name: "ctx-size", value: String(ctx), has_value: true });
+  d.args.push({ name: "flash-attn", value: "on", has_value: true });
+  d.args.push({ name: "jinja" });
+  if (f.projectors && f.projectors.length) { d.args.push({ name: "mmproj", value: f.projectors[0], has_value: true }); d.vision = true; }
+  d.tools = true;
+  loadDraft(d, false);
+}
+function newFromRemote(src, m) {
+  if (!confirmLeave()) return;
+  const d = blank();
+  d.source = src.name; d.upstream = m.id; d.name = uniqueName(m.id.replace(/[^A-Za-z0-9._:/@+-]+/g, "-"));
+  loadDraft(d, false);
+}
+function openProfile(p) {
+  if (S.draft && S.draft.id === p.id) return;
+  if (!confirmLeave()) return;
+  loadDraft(JSON.parse(JSON.stringify(p)), true);
+}
+function confirmLeave() {
+  return !isDirty() || confirm("This profile has unsaved changes. Leave it?");
+}
+function isDirty() { return S.draft && JSON.stringify(S.draft) !== S.saved; }
+
+function loadDraft(d, saved) {
+  d.aliases = d.aliases || []; d.env = d.env || []; d.args = d.args || [];
+  S.draft = d;
+  S.saved = saved ? JSON.stringify(d) : "";
+  $("emptyCard").hidden = true; $("form").hidden = false; $("previewCard").hidden = false;
+  $("formTitle").textContent = d.id ? "Profile" : "New profile";
+  $("deleteBtn").hidden = !d.id; $("saveNewBtn").hidden = !d.id;
+  $("fName").value = d.name; $("fAliases").value = d.aliases.join(", "); $("fModel").value = d.model || "";
+  $("fDesc").value = d.description || ""; $("fTTL").value = d.ttl || ""; $("fGroup").value = d.group || "";
+  $("fProgram").value = d.program || ""; $("fSystem").value = d.system || "";
+  $("fVision").checked = !!d.vision; $("fTools").checked = !!d.tools; $("fUnlisted").checked = !!d.unlisted;
+  $("fModel").disabled = !!d.source;
+  $("srcPill").replaceChildren(d.source ? el("span", { class: "pill" }, "from " + d.source + ": " + d.upstream) : "");
+  renderFlags(); renderOther(); renderEnv(); changed(true);
+  if (S.scope !== "this" && !saved) setScope("this");
+  renderLists();
+}
+
+function argIndex(name) { return S.draft.args.findIndex(a => a.name === name); }
+function setArg(name, value, bool) {
+  const i = argIndex(name);
+  if (bool) {
+    if (value && i < 0) S.draft.args.push({ name });
+    if (!value && i >= 0) S.draft.args.splice(i, 1);
+    return;
+  }
+  if (value === "" || value == null) { if (i >= 0) S.draft.args.splice(i, 1); return; }
+  if (i >= 0) { S.draft.args[i].value = value; S.draft.args[i].has_value = true; }
+  else S.draft.args.push({ name, value, has_value: true });
+}
+
+function renderFlags() {
+  const box = $("flagCats"); box.replaceChildren();
+  for (const cat of S.cats) {
+    const flags = S.flags.filter(f => f.category === cat && !FORM_SKIP.has(f.name));
+    if (!flags.length) continue;
+    const setCount = flags.filter(f => argIndex(f.name) >= 0).length;
+    const det = el("details", { class: "cat" });
+    det.open = setCount > 0 || cat === "Context & memory" || cat === "GPU & offload";
+    det.append(el("summary", {}, cat, setCount ? el("span", { class: "count" }, setCount + " set") : null));
+    for (const f of flags) {
+      const id = "flag-" + f.name;
+      const i = argIndex(f.name);
+      const cur = i >= 0 ? S.draft.args[i] : null;
+      const spelling = f.spellings.find(s => s.startsWith("--")) || f.spellings[0];
+      let input;
+      if (f.kind === "bool") {
+        input = el("label", { class: "check" }, el("input", { type: "checkbox", id }), "on");
+        input.querySelector("input").checked = !!cur;
+        input.querySelector("input").onchange = (e) => { setArg(f.name, e.target.checked, true); flagChanged(); };
+      } else if (f.options && f.options.length) {
+        input = el("select", { id }, el("option", { value: "" }, "default"), ...f.options.map(o => el("option", { value: o }, o)));
+        if (cur && cur.value && !f.options.includes(cur.value)) input.append(el("option", { value: cur.value }, cur.value));
+        input.value = cur ? (cur.value || "") : "";
+        input.onchange = (e) => { setArg(f.name, e.target.value); flagChanged(); };
+      } else {
+        input = el("input", { id, placeholder: f.placeholder || "", spellcheck: "false" });
+        input.value = cur ? (cur.value || "") : "";
+        input.oninput = (e) => { setArg(f.name, e.target.value.trim()); flagChanged(false); };
+        input.onchange = () => flagChanged();
+      }
+      det.append(el("div", { class: "flag" },
+        el("label", { for: id, class: cur ? "set" : "", title: f.spellings.join(", ") }, spelling),
+        input,
+        el("div", { class: "d" }, f.description + (f.note ? " " + f.note : ""))));
+    }
+    box.append(det);
+  }
+}
+function flagChanged(redraw = true) { if (redraw) { const open = [...document.querySelectorAll("details.cat")].map(d => d.open); renderFlags(); document.querySelectorAll("details.cat").forEach((d, i) => { if (open[i] !== undefined) d.open = open[i] || d.open; }); } changed(); }
+
+function renderOther() {
+  const box = $("otherRows"); box.replaceChildren();
+  S.draft.args.forEach((a, i) => {
+    if (S.byName[a.name] && !FORM_SKIP.has(a.name)) return;
+    if (a.name === "model") return;
+    const n = el("input", { value: a.name ? "--" + a.name : "", placeholder: "--flag", "aria-label": "Flag", spellcheck: "false" });
+    const v = el("input", { value: a.has_value ? a.value : "", placeholder: "value (empty for none)", "aria-label": "Value", spellcheck: "false" });
+    const upd = () => {
+      const name = n.value.trim().replace(/^-+/, "");
+      S.draft.args[i] = { name, value: v.value, has_value: v.value !== "" || !name };
+      changed();
+    };
+    n.onchange = () => { upd(); renderFlags(); renderOther(); };
+    v.oninput = upd;
+    box.append(el("div", { class: "row" }, n, v, el("button", { class: "btn sm", "aria-label": "Remove this flag", onclick: () => { S.draft.args.splice(i, 1); renderOther(); renderFlags(); changed(); } }, "Remove")));
+  });
+  if (!box.children.length) box.append(el("div", { class: "hint" }, "None."));
+}
+$("addOther").onclick = () => { S.draft.args.push({ name: "new-flag" }); renderOther(); changed(); };
+
+function renderEnv() {
+  const box = $("envRows"); box.replaceChildren();
+  S.draft.env.forEach((e, i) => {
+    const k = el("input", { value: e.key, placeholder: "NAME", "aria-label": "Variable name", spellcheck: "false" });
+    const v = el("input", { value: e.value, placeholder: "value", "aria-label": "Variable value", spellcheck: "false" });
+    k.oninput = () => { e.key = k.value.trim(); changed(); };
+    v.oninput = () => { e.value = v.value; changed(); };
+    box.append(el("div", { class: "row" }, k, v, el("button", { class: "btn sm", "aria-label": "Remove this variable", onclick: () => { S.draft.env.splice(i, 1); renderEnv(); changed(); } }, "Remove")));
+  });
+  if (!box.children.length) box.append(el("div", { class: "hint" }, "None."));
+}
+$("addEnv").onclick = () => { S.draft.env.push({ key: "", value: "" }); renderEnv(); };
+
+const bind = (id, fn) => { $(id).addEventListener("input", () => { fn($(id)); changed(); }); };
+bind("fName", n => S.draft.name = n.value.trim());
+bind("fAliases", n => S.draft.aliases = n.value.split(",").map(s => s.trim()).filter(Boolean));
+bind("fModel", n => S.draft.model = n.value.trim());
+bind("fDesc", n => S.draft.description = n.value);
+bind("fTTL", n => S.draft.ttl = Math.max(0, parseInt(n.value || "0", 10) || 0));
+bind("fGroup", n => S.draft.group = n.value.trim());
+bind("fProgram", n => S.draft.program = n.value.trim());
+bind("fSystem", n => S.draft.system = n.value);
+bind("fVision", n => S.draft.vision = n.checked);
+bind("fTools", n => S.draft.tools = n.checked);
+bind("fUnlisted", n => S.draft.unlisted = n.checked);
+
+let pvTimer = 0;
+function changed(now) {
+  $("dirty").hidden = !(S.draft && S.draft.id && isDirty());
+  clearTimeout(pvTimer);
+  pvTimer = setTimeout(() => { refreshPreview(); if (S.scope === "this") refreshExport(); }, now ? 0 : 250);
+}
+
+// ---- preview ----
+function highlight(text, lang) {
+  const esc = (s) => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  return text.split("\n").map(line => {
+    if (/^\s*[#;]/.test(line)) return '<span class="tok-c">' + esc(line) + "</span>";
+    let out = esc(line);
+    if (lang === "yaml" || lang === "ini") out = out.replace(/^(\s*-?\s*)([\w./:@+"-]+)(\s*[:=])/, '$1<span class="tok-k">$2</span>$3');
+    if (lang === "json") out = out.replace(/^(\s*)"([^"]+)":/, '$1<span class="tok-k">"$2"</span>:');
+    out = out.replace(/(\s)(--?[a-zA-Z][\w-]*)/g, '$1<span class="tok-f">$2</span>');
+    return out;
+  }).join("\n");
+}
+async function refreshPreview() {
+  if (!S.draft) return;
+  try {
+    S.preview = await api("POST", "/api/preview", S.draft);
+  } catch (e) { $("warnings").replaceChildren(el("li", { class: "warn" }, e.message)); return; }
+  showPreview();
+}
+function showPreview() {
+  const p = S.preview; if (!p) return;
+  const text = S.pv === "cmd" ? p.command : p.swap;
+  $("preview").innerHTML = highlight(text, S.pv === "cmd" ? "sh" : "yaml");
+  const st = $("stats"); st.replaceChildren();
+  if (p.estimate) {
+    const e = p.estimate;
+    st.append(stat(fmtBytes(e.weights), "weights"), stat(e.kv ? fmtBytes(e.kv) : "?", "KV cache at " + (e.ctx || "?") + (e.ctx_guess ? " (trained ctx)" : "") + " tokens"), stat(fmtBytes(e.total), "about this much VRAM + RAM, plus a little for compute"));
+  }
+  if (p.file && p.file.info) {
+    const i = p.file.info;
+    st.append(stat([i.arch, i.size_label].filter(Boolean).join(" ") || "?", [i.quant, i.layers ? i.layers + " layers" : "", i.experts ? i.experts + " experts, " + i.experts_used + " used" : ""].filter(Boolean).join(" · ")));
+  }
+  $("warnings").replaceChildren(...p.warnings.map(w => el("li", { class: "warn" }, w)));
+}
+function stat(b, s) { return el("div", { class: "stat" }, el("b", {}, b), el("span", {}, s)); }
+$("pvCmd").onclick = () => { S.pv = "cmd"; $("pvCmd").setAttribute("aria-pressed", true); $("pvSwap").setAttribute("aria-pressed", false); showPreview(); };
+$("pvSwap").onclick = () => { S.pv = "swap"; $("pvSwap").setAttribute("aria-pressed", true); $("pvCmd").setAttribute("aria-pressed", false); showPreview(); };
+$("copyCmd").onclick = () => copy(S.pv === "cmd" ? S.preview.command : S.preview.swap);
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast("Copied"); }
+  catch (e) {
+    const t = el("textarea", { style: "position:fixed;opacity:0" }); t.value = text; document.body.append(t); t.select();
+    const ok = document.execCommand("copy"); t.remove();
+    ok ? toast("Copied") : toast("Copying was blocked. Select the text and copy it by hand.", true);
+  }
+}
+
+// ---- save / delete ----
+async function save(asNew) {
+  const body = JSON.parse(JSON.stringify(S.draft));
+  if (asNew) { body.id = ""; body.name = uniqueName(body.name + "-copy"); }
+  try {
+    const saved = body.id ? await api("PUT", "/api/profiles/" + encodeURIComponent(body.id), body) : await api("POST", "/api/profiles", body);
+    await loadProfiles();
+    loadDraft(saved, true);
+    toast("Saved " + saved.name);
+  } catch (e) { toast(e.message, true); }
+}
+$("saveBtn").onclick = () => save(false);
+$("saveNewBtn").onclick = () => save(true);
+$("deleteBtn").onclick = async () => {
+  if (!S.draft.id || !confirm("Delete the profile " + S.draft.name + "?")) return;
+  try {
+    await api("DELETE", "/api/profiles/" + encodeURIComponent(S.draft.id));
+    S.selected.delete(S.draft.id); S.draft = null; S.saved = "";
+    $("form").hidden = true; $("previewCard").hidden = true; $("emptyCard").hidden = false;
+    await loadProfiles(); refreshExport(); toast("Deleted");
+  } catch (e) { toast(e.message, true); }
+};
+$("blankBtn").onclick = () => loadDraft(blank(), false);
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s" && S.draft) { e.preventDefault(); save(false); } });
+window.addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---- export ----
+function setScope(s) {
+  S.scope = s;
+  for (const [id, v] of [["scopeThis", "this"], ["scopeSel", "sel"], ["scopeAll", "all"]]) $(id).setAttribute("aria-pressed", s === v);
+  refreshExport();
+}
+$("scopeThis").onclick = () => setScope("this");
+$("scopeSel").onclick = () => setScope("sel");
+$("scopeAll").onclick = () => setScope("all");
+function renderFormats() {
+  $("formats").replaceChildren(...S.formats.map(f => {
+    const b = el("button", { "aria-pressed": f.id === S.format }, f.label);
+    b.onclick = () => { S.format = f.id; renderFormats(); refreshExport(); };
+    return b;
+  }));
+  const f = S.formats.find(f => f.id === S.format);
+  $("fmtHelp").textContent = f ? f.help : "";
+}
+let lastExport = null;
+async function refreshExport() {
+  let body = { format: S.format };
+  if (S.scope === "this") {
+    if (!S.draft) { showExport(null, "Open a profile, or pick Selected or All."); return; }
+    body.profiles = [S.draft];
+  } else if (S.scope === "sel") {
+    if (!S.selected.size) { showExport(null, "Tick profiles on the Profiles tab to export them together."); return; }
+    body.ids = [...S.selected];
+  } else if (!S.profiles.length) { showExport(null, "No saved profiles yet."); return; }
+  try { showExport(await api("POST", "/api/export", body)); }
+  catch (e) { showExport(null, e.message); }
+}
+function showExport(res, msg) {
+  lastExport = res;
+  const f = S.formats.find(f => f.id === S.format) || {};
+  $("exportText").innerHTML = res ? highlight(res.text, f.lang) : "";
+  $("exportText").hidden = !res;
+  $("exportNotes").replaceChildren(...(res ? res.notes || [] : [msg]).map(n => el("li", { class: "warn" }, n)));
+  $("fname").textContent = res ? res.filename : "";
+  $("copyExport").disabled = !res; $("downloadExport").disabled = !res;
+}
+$("copyExport").onclick = () => lastExport && copy(lastExport.text);
+$("downloadExport").onclick = () => {
+  if (!lastExport) return;
+  const url = URL.createObjectURL(new Blob([lastExport.text], { type: "text/plain" }));
+  const a = el("a", { href: url, download: lastExport.filename }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+// ---- import ----
+$("importBtn").onclick = () => { $("importNotes").replaceChildren(); $("importDlg").showModal(); $("importText").focus(); };
+$("importCancel").onclick = () => $("importDlg").close();
+$("importFile").onchange = async (e) => { const f = e.target.files[0]; if (f) $("importText").value = await f.text(); };
+async function doImport(saveAll) {
+  try {
+    const res = await api("POST", "/api/import", { text: $("importText").value, save: saveAll });
+    if (!res.profiles.length) { $("importNotes").replaceChildren(...(res.notes.length ? res.notes : ["Nothing to import."]).map(n => el("li", { class: "warn" }, n))); return; }
+    if (saveAll) {
+      await loadProfiles(); res.profiles.forEach(p => S.selected.add(p.id));
+      setTab("profiles"); loadDraft(res.profiles[0], true);
+      toast("Saved " + res.profiles.length + " profile" + (res.profiles.length > 1 ? "s" : ""));
+    } else {
+      const d = Object.assign(blank(), res.profiles[0]); d.id = ""; d.name = uniqueName(d.name || "imported");
+      loadDraft(d, false);
+    }
+    if (res.notes.length) { $("importNotes").replaceChildren(...res.notes.map(n => el("li", { class: "warn" }, n))); toast(res.notes.length + " note(s) about the import", true); }
+    else $("importDlg").close();
+  } catch (e) { $("importNotes").replaceChildren(el("li", { class: "warn" }, e.message)); }
+}
+$("importSave").onclick = () => doImport(true);
+$("importOpen").onclick = () => doImport(false);
+
+// ---- settings ----
+$("settingsBtn").onclick = () => {
+  const s = S.settings;
+  $("sDir").value = s.server_models_dir || ""; $("sProgram").value = s.program || ""; $("sHost").value = s.host || "";
+  $("sBase").value = s.api_base || ""; $("sKey").value = s.api_key || ""; $("sTTL").value = s.default_ttl || 0;
+  $("sImage").value = s.docker_image || ""; $("sPort").value = s.first_port || 8001; $("setHere").textContent = S.info.models_dir || "";
+  $("settingsDlg").showModal();
+};
+$("setCancel").onclick = () => $("settingsDlg").close();
+$("setSave").onclick = async () => {
+  try {
+    S.settings = await api("PUT", "/api/settings", {
+      server_models_dir: $("sDir").value.trim(), program: $("sProgram").value.trim(), host: $("sHost").value.trim(),
+      api_base: $("sBase").value.trim(), api_key: $("sKey").value.trim(), default_ttl: parseInt($("sTTL").value || "0", 10) || 0,
+      docker_image: $("sImage").value.trim(), first_port: parseInt($("sPort").value || "8001", 10) || 8001,
+    });
+    $("settingsDlg").close(); toast("Settings saved"); refreshPreview(); refreshExport();
+  } catch (e) { toast(e.message, true); }
+};
+
+// ---- boot ----
+async function loadProfiles() { S.profiles = await api("GET", "/api/profiles"); for (const id of [...S.selected]) if (!S.profiles.some(p => p.id === id)) S.selected.delete(id); renderLists(); }
+async function loadModels() {
+  try {
+    const m = await api("GET", "/api/models");
+    S.files = m.files; S.projectors = m.projectors; S.sources = m.sources; S.modelsError = m.error || "";
+  } catch (e) { S.modelsError = e.message; }
+  renderLists();
+}
+async function boot() {
+  try {
+    S.info = await api("GET", "/api/info");
+    $("ver").textContent = S.info.version;
+    if (S.info.login && !token()) { showLogin(); return; }
+    const [flags, formats, settings] = await Promise.all([api("GET", "/api/flags"), api("GET", "/api/formats"), api("GET", "/api/settings")]);
+    S.flags = flags.flags; S.cats = flags.categories; S.formats = formats; S.settings = settings;
+    S.byName = Object.fromEntries(S.flags.map(f => [f.name, f]));
+    renderFormats();
+    await loadProfiles();
+    await loadModels();
+    refreshExport();
+  } catch (e) { if (!/Sign in/.test(e.message)) toast(e.message, true); }
+}
+boot();
+</script>
+</body>
+</html>
