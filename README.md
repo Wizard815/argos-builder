@@ -1,6 +1,6 @@
 # Argos Builder
 
-[![License: PolyForm Shield 1.0.0](https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Argos Builder is the profile builder from [Argos](https://github.com/Wizard815/argos), on its own. It looks at your models, lets you build a launch profile for each one flag by flag, and writes the result in the format the next program wants. You copy it and paste it into the file. No more editing YAML in nano or vim.
 
@@ -83,9 +83,4 @@ go run ./demo
 
 ## License
 
-Argos Builder is source-available under the
-[PolyForm Shield License 1.0.0](LICENSE). You can read, run, change and share
-it for free, including at work. You can't sell it or offer it as a competing
-product or hosted service without permission: open an issue titled
-"License request" to ask. [docs/LICENSING.md](docs/LICENSING.md) explains it
-in plain English.
+Argos Builder is under the [MIT License](LICENSE), like Argos.
